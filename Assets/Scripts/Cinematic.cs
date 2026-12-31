@@ -88,20 +88,39 @@ namespace BrickBuild
 
         // ------------------------------------------------------------ dựng cảnh
 
-        public IEnumerator Run(LevelData level, Transform root, OrbitCamera orbit, Hud hud, BrickMaterials mats, Sfx sfx, Action<bool> bakedWheels)
+        /// <summary>Hướng xoay để đầu xe quay về +Z (chiều chạy trên đường).</summary>
+        public static Quaternion ToRoad(LevelData l) => Vector3.Dot(l.front, Vector3.forward) < -.99f ? Quaternion.Euler(0, 180, 0) : Quaternion.FromToRotation(l.front, Vector3.forward);
+
+        /// <summary>Dựng đường, trời, bánh xe quay được, đèn, khói. root = thân xe (không gồm bánh).</summary>
+        public void Prepare(LevelData level, Transform root, Camera camera, BrickMaterials mats)
         {
-            cam = orbit.cam; body = root; skip = false; toRoad = Quaternion.FromToRotation(level.front, Vector3.forward); if (Vector3.Dot(level.front, Vector3.forward) < -.99f) toRoad = Quaternion.Euler(0, 180, 0);
-            MakeUi(hud); yield return Fade(0, 1, .7f);
-            float fov = cam.fieldOfView, clip = cam.farClipPlane; var sky = RenderSettings.skybox; var floor = GameObject.Find("Floor"); orbit.enabled = false; if (floor) floor.SetActive(false);
+            cam = camera; body = root; toRoad = ToRoad(level);
             Mood.Dusk(); Shader.SetGlobalVector("_SunDir", Sun); RenderSettings.skybox = Own(new Material(Resources.Load<Shader>("Shaders/CineSky"))); cam.farClipPlane = 260;
             set = new GameObject("Cinematic").transform; var ext = Quaternion.Inverse(toRoad) * level.bounds.extents; frontZ = Mathf.Abs(ext.z); height = level.bounds.size.y;
-            bakedWheels(false); MakeWheels(level, mats); MakeLamps(level); MakeScenery(mats); BuildShots();
+            MakeWheels(level, mats); MakeLamps(level); MakeScenery(mats); BuildShots();
             exhaust = Smoke("Exhaust", .10f, .75f, 1.5f, new Color(.86f, .82f, .92f, .42f), new Vector3(0, .25f, -1.0f), .12f); tyre = Smoke("Tyre", .22f, 1.5f, 1.8f, new Color(1f, .88f, .82f, .62f), new Vector3(0, .5f, -1.3f), .85f);
+        }
+
+        /// <summary>Đặt xe, đèn và camera đúng thời điểm t của cảnh.</summary>
+        public void Sample(float t, Light key) { Pose(t); Shoot(t, key); Pose(t); } // lần hai: đèn quay theo camera của khung hình này
+
+        /// <summary>Tự đẩy khói thêm dt giây (khi quay phim từng khung hình, không theo đồng hồ game).</summary>
+        public void StepSmoke(float dt) { exhaust.Simulate(dt, true, false); tyre.Simulate(dt, true, false); }
+
+        /// <summary>Ẩn/hiện bánh xe quay được của cảnh.</summary>
+        public void ShowWheels(bool on) { foreach (var w in wheels) w.t.gameObject.SetActive(on); }
+
+        public IEnumerator Run(LevelData level, Transform root, OrbitCamera orbit, Hud hud, BrickMaterials mats, Sfx sfx, Action<bool> bakedWheels)
+        {
+            cam = orbit.cam; skip = false;
+            MakeUi(hud); yield return Fade(0, 1, .7f);
+            float fov = cam.fieldOfView, clip = cam.farClipPlane; var sky = RenderSettings.skybox; var floor = GameObject.Find("Floor"); orbit.enabled = false; if (floor) floor.SetActive(false);
+            bakedWheels(false); Prepare(level, root, cam, mats);
 
             var bars = ui.Find("Bars").gameObject; bars.SetActive(true); var music = sfx.Cinema(true); float t0 = Time.time; black.color = Color.black;
             for (Now = 0; Now < Length && !skip; Now = Time.time - t0)
             {
-                Pose(Now); Shoot(Now, orbit.key); Pose(Now); // đèn quay theo camera của khung hình này
+                Sample(Now, orbit.key);
                 float cut = 0; foreach (var s in shots) if (s.start > 0) cut = Mathf.Max(cut, 1 - Mathf.Abs(Now - s.start) / .07f); // nháy tối rất ngắn giữa hai cảnh
                 black.color = new Color(0, 0, 0, Mathf.Clamp01(Mathf.Max(1 - Now / 1.2f, Mathf.Max(cut * .8f, (Now - Length + 1.1f) / 1f))));
                 float a = Ease((Now - 16.4f) / .9f); title.color = new Color(1, .97f, .90f, a); sub.color = new Color(1, .97f, .90f, a); title.rectTransform.localScale = Vector3.one * Mathf.Lerp(1.08f, 1, a);

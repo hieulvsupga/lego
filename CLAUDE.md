@@ -28,3 +28,9 @@ Mở `Assets/Scenes/Main.unity`, Game view dọc (1080x1920), bấm Play. Mất 
 - `BrickBuild.SnapShotBot.Launch(108, "<thư mục ảnh>")`: chụp từng khung hình lúc khớp. Cũng ghi đè tiến độ.
 - `BrickBuild.FinaleShotBot.Launch(<chặng 0..7>, "<thư mục ảnh>")`: chụp cảnh bóng loáng; chặng cuối thì chụp cả cảnh xe chạy.
 - Thư mục ảnh phải có sẵn. Editor không focus thì cần `editor set_auto_tick` và `editor.playmode set_run_in_background`.
+
+## Phim quảng bá (chỉ trong Editor)
+`Assets/Scripts/Dev/PromoFilm.cs`: đống gạch (vật lý thật) bung lên, từng viên gắn vào khung, cụm mọc quanh xe rồi khép lại, nối vào `Cinematic`. Mọi thứ là hàm của giây phim nên sửa một chỗ không lệch chỗ khác.
+- Sửa: lịch từng cụm ở `win` (Schedule), chỗ và giờ khép cụm ở `MakeModules`, góc máy ở `At`, màu ở `Assets/Editor/Promo/PromoPost.shader`.
+- Đang Play, gọi qua eval: `BrickBuild.PromoFilm.Stills("<thư mục>", 540, 960, 8, 12.2f, ...)` chụp thử; `BrickBuild.PromoFilm.Record("<ffmpeg.exe>", "<ra.mp4>", 1080, 1920, 14, 0f, BrickBuild.PromoFilm.Length)` quay đủ (vài phút); đọc `PromoFilm.status`.
+- Tiếng: `python Tools/promo_audio.py .cache/promo_events.txt <ra.wav>` (file mốc do PromoFilm tự ghi), rồi ghép bằng ffmpeg. Quay xong phải thoát Play để game chạy lại bình thường.

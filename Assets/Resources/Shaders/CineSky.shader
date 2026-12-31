@@ -18,7 +18,7 @@ Shader "BrickBuild/CineSky"
             {
                 float3 d = normalize(i.d), s = normalize(_SunDir.xyz); half sun = saturate(dot(d, s)); half3 h = HorizonColor(d);
                 half3 c = lerp(h, half3(.42,.20,.44), smoothstep(.02, .32, d.y)); c = lerp(c, half3(.05,.08,.26), smoothstep(.22, .85, d.y));
-                float a = atan2(d.x, d.z); float band = sin(d.y * 55 + sin(a * 3) * 2.2 + sin(a * 7.3) * .8) * sin(d.y * 23 + a * 2);
+                float a = atan2(d.x, d.z); float band = sin(d.y * 55 + sin(a * 3) * 2.2 + sin(a * 7) * .8) * sin(d.y * 23 + a * 2);
                 c += smoothstep(.25, .95, band) * smoothstep(.03, .12, d.y) * smoothstep(.5, .2, d.y) * (half3(.55,.20,.16) * (.35 + sun));
                 c += half3(1,.55,.22) * (pow(sun, 9) * .45 + pow(sun, 90) * .6) + half3(1,.9,.65) * smoothstep(.9972, .9980, sun) * 1.2;
                 float hill = .045 + .022 * sin(a * 5 + 1) + .014 * sin(a * 13) + .005 * sin(a * 31);
